@@ -9,8 +9,9 @@ ReplayForge is a debugging workspace intended to keep a bug report, browser evid
 - Live URL supplied for the project: [Open ReplayForge — Live Application](https://replayforge-gamma.vercel.app/)
 - Official source/deployment repository: [karthigavasu/replay_forge](https://github.com/karthigavasu/replay_forge)
 - Verified source-history integration before these readiness edits: `c29de6d` (merge preserving target `e848d85` and ReplayForge `0b5e734`).
+- Final readiness update: `b9f8627`, pushed to official `main` and confirmed at the remote branch.
 
-The live URL and repository routes are identified. `/`, `/workspace.html`, and `/auth/callback` returned HTTP 200, but the current production login bundle did not contain the local Supabase host or the latest safe configuration diagnostic. The latest local readiness changes are not verified as deployed. No production browser session or signup was tested.
+The live URL and repository routes are identified. `/`, `/workspace.html`, and `/auth/callback` returned HTTP 200, but the current production login bundle did not contain the local Supabase host or the latest safe configuration diagnostic after commit `b9f8627` was pushed. The latest source is not verified as deployed. No production browser session or signup was tested.
 
 ## Implemented in source
 
@@ -83,7 +84,7 @@ No numerical score is assigned because the missing live evidence and rubric-stag
 
 ## Remaining external requirements
 
-1. Confirm that Vercel deploys the latest `main` from `karthigavasu/replay_forge`; set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` for Production and inspect the safe startup diagnostic.
+1. In Vercel, deploy the latest `main` from `karthigavasu/replay_forge`. The local Vercel CLI is unavailable/unauthenticated here. Confirm `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` are available to the Production build and inspect the safe startup diagnostic.
 2. In Supabase, confirm the production Site URL and `/auth/callback` allow-list; verify Google/GitHub credentials in provider settings without sharing them.
 3. Run the read-only preflight as appropriate and the consolidated `supabase/tests/phase3_verification.sql` against the intended live project; separately perform the documented two-user isolation test.
 4. Configure `APP_ORIGIN` and `BROWSERLESS_WS_ENDPOINT` in Supabase Edge Function Secrets, confirm `SUPABASE_SERVICE_ROLE_KEY` is available to the function runtime, deploy with the Supabase CLI, and verify a real `https://example.com` run including persisted screenshot and status.

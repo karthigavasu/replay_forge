@@ -13,7 +13,7 @@
 | Browser investigation deployment | Blocked | Last endpoint check returned 404. Deploy `run-investigation` after Supabase CLI login and setting `APP_ORIGIN` plus a Browserless CDP `BROWSERLESS_WS_ENDPOINT` secret. |
 | Live investigation and evidence persistence | Not tested | Requires deployed function, valid auth session, database migrations, private bucket, and Browserless service. |
 | Vercel production deployment | Routes respond; latest source not present | `/`, `/workspace.html`, and `/auth/callback` returned 200, but the current login bundle lacked the local project hostname and startup diagnostic. Confirm a successful deployment from latest official `main`. |
-| No secret exposure in Git | Recheck before final push | `.env` is ignored and untracked in the current project; repeat a tracked/untracked secret scan before pushing the final readiness update. |
+| No secret exposure in Git | Checked | `.env` is ignored/untracked; the final tracked and non-ignored project-file scan found no high-confidence credential patterns. |
 
 ## Before submission
 

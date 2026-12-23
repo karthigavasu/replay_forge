@@ -16,6 +16,7 @@
 - No authenticated user-token test, two-user RLS isolation test, Browserless session, persisted screenshot, or live investigation was performed.
 - Public Vercel routes `/`, `/workspace.html`, and `/auth/callback` responded with HTTP 200. The deployed login JavaScript did not contain the local Supabase project hostname or startup diagnostic, so this does not establish the latest source/configuration is deployed.
 - The current `run-investigation` endpoint OPTIONS request returned HTTP 404.
+- Final readiness commit `b9f8627` was pushed to the official `origin/main`; a read-only remote check confirmed the same SHA.
 
 ## Initial build environment issue
 
