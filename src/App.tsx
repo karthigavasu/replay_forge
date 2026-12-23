@@ -10,6 +10,7 @@ import { exchangeAuthCode, signOut as signOutAuth } from './lib/auth';
 import { createInvestigation, ensureUserWorkspace, getWorkspaceMetrics, listInvestigations, listWorkspacePageRecords, type BrowserReplayResult, type WorkspaceDataPage, type WorkspaceMetrics, type WorkspacePageRecord } from './lib/workspace-data';
 import type { AiDiagnosis, BrowserReplay, EvidenceArtifact, FixSuggestion, Investigation, TestRun } from './lib/database.types';
 import { getDisplayName, supabase } from './lib/supabase';
+import { validateInvestigationInput } from './lib/investigation-input.mjs';
 
 type Theme = 'dark' | 'light';
 type Route = 'landing' | 'auth' | 'walkthrough' | 'workspace';
@@ -160,24 +161,10 @@ export default function App() {
   const saveInvestigation = async (reportText: string, websiteUrl: string, repositoryUrl: string) => {
     if (!session || !workspaceId) throw new Error('Your workspace is still loading. Try again in a moment.');
     if (!supabase) throw new Error('Supabase is not configured.');
-    const cleanReport = reportText.trim();
-    const cleanWebsiteUrl = websiteUrl.trim();
-    const cleanRepositoryUrl = repositoryUrl.trim() || null;
-    if (!cleanReport) throw new Error('Enter a bug description before starting the investigation.');
-    let parsedWebsiteUrl: URL;
-    try { parsedWebsiteUrl = new URL(cleanWebsiteUrl); }
-    catch { throw new Error('Enter a valid website URL.'); }
-    if (!['http:', 'https:'].includes(parsedWebsiteUrl.protocol)) throw new Error('Enter a valid http:// or https:// website URL.');
-    if (cleanRepositoryUrl) {
-      try {
-        const parsedRepositoryUrl = new URL(cleanRepositoryUrl);
-        const repositoryPath = parsedRepositoryUrl.pathname.split('/').filter(Boolean);
-        if (parsedRepositoryUrl.protocol !== 'https:' || parsedRepositoryUrl.hostname.toLowerCase() !== 'github.com' || parsedRepositoryUrl.username || parsedRepositoryUrl.password || repositoryPath.length < 2) throw new Error();
-      } catch { throw new Error('Enter a valid https://github.com/owner/repository URL.'); }
-    }
-    const details = `Website: ${cleanWebsiteUrl}\n\nBug report:\n${cleanReport}`;
-    const investigation = await createInvestigation(workspaceId, session.user.id, details, cleanRepositoryUrl);
-    const { data, error } = await supabase.functions.invoke('run-investigation', { body: { workspace_id: workspaceId, investigation_id: investigation.id, target_url: cleanWebsiteUrl } });
+    const input = validateInvestigationInput(reportText, websiteUrl, repositoryUrl);
+    const details = `Website: ${input.websiteUrl}\n\nBug report:\n${input.report}`;
+    const investigation = await createInvestigation(workspaceId, session.user.id, details, input.repositoryUrl);
+    const { data, error } = await supabase.functions.invoke('run-investigation', { body: { workspace_id: workspaceId, investigation_id: investigation.id, target_url: input.websiteUrl } });
     await refreshWorkspaceData(workspaceId);
     if (error) throw new Error(`Investigation saved, but the real browser run did not complete: ${error.message}`);
     if (data?.error) throw new Error(`Investigation saved, but the real browser run did not complete: ${data.error}`);

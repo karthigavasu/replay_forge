@@ -12,6 +12,8 @@
 - The second migration adds private helper functions, triggers, grants, RLS policies and the private evidence bucket. Later migrations provide workspace owner provisioning and nullable repository URL compatibility.
 - Workspace-scoped foreign keys and membership-based RLS are used to isolate tenants. Browser roles cannot write run/replay/diagnosis/suggestion/test results. Workspace archive is soft deletion to retain audit records.
 - Large evidence objects use private Supabase Storage paths; table rows contain metadata only.
+- URL validation rejects private/special IPv4 and IPv6 addresses and DNS answers. Browserless network-level SSRF controls remain necessary because remote DNS resolution is outside this function's network namespace.
+- Evidence URLs have query strings and fragments removed before persistence, and credential-shaped tokens are redacted from collected console/error text.
 
 ## Browser investigation
 
@@ -21,4 +23,4 @@
 
 - The checked-in `supabase/config.toml` uses the local project identifier `replayforge`; deployment must specify the actual Supabase project reference explicitly.
 - The local public key returned 401 for REST table access in this verification. Confirm the correct public key in the Supabase dashboard/Vercel environment before treating database or RLS checks as complete.
-- Browserless endpoint and Vercel production domain are not available in this environment, so the Edge Function was not deployed and end-to-end browser testing was not run.
+- Browserless endpoint and Vercel deployment credentials are not available in this environment, so the Edge Function was not deployed and end-to-end browser testing was not run.

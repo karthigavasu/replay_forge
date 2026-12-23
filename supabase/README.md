@@ -6,10 +6,13 @@ The version-controlled migrations must be applied in this order:
 
 1. `migrations/20261222120000_initial_schema.sql` creates the ten normalized public tables, constraints, indexes, and foreign keys.
 2. `migrations/20261222120100_rls_storage.sql` installs timestamp and workspace-owner triggers, investigation audit logging, RLS policies, table grants, and the private evidence bucket and policies.
+3. `migrations/20261222120200_workspace_creator_rpc.sql` adds the authenticated-user workspace provisioning RPC used by the client.
+4. `migrations/20261222120300_investigation_repository_url.sql` adds the optional, constrained GitHub repository URL column.
+5. `migrations/20261222120400_ensure_investigation_repository_url.sql` is an idempotent compatibility migration for databases where that column was absent.
 
 Before applying migrations to an existing project, run `tests/phase3_preflight.sql` in Supabase SQL Editor and review every result. It is read-only. Existing table, function, trigger, or policy name collisions must be resolved deliberately; the migrations do not replace existing functions or policies. A pre-existing `replayforge_private` schema is treated as a collision: inspect it and resolve that deliberately before applying the first migration.
 
-With Supabase CLI linked to the intended project, run `supabase db push` from the repository root. Alternatively, paste and run each migration in order in Supabase SQL Editor. Do not run them against a project before confirming it is the intended ReplayForge project. The app creates a user's first workspace on their first authenticated workspace visit after these migrations are applied; existing accounts are not backfilled until then.
+With Supabase CLI linked to the intended project, run `npx supabase@latest db push` from the repository root. Alternatively, paste and run each of the five migrations in order in Supabase SQL Editor. Do not run them against a project before confirming it is the intended ReplayForge project. The app creates a user's first workspace on their first authenticated workspace visit after these migrations are applied; existing accounts are not backfilled until then.
 
 ## Supabase dashboard setup
 

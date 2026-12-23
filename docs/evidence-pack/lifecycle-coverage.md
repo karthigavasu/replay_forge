@@ -2,7 +2,7 @@
 
 ## Rubric status
 
-The requested eight official lifecycle stage names could not be verified from the repository or public competition information available during this review. The public GFG Build with Codex page describes a five-step participant journey (request an invite, get reviewed, build live, get certified, claim winnings); that is not evidence of the competition's eight-stage product lifecycle rubric. The rubric labels below are deliberately placeholders. Replace them with the organizer's exact wording before claiming official stage coverage.
+The requested eight official lifecycle stage names could not be verified from the repository or public competition information available during this review. The [public GFG Build with Codex page](https://www.geeksforgeeks.org/build-with-codex) describes a five-step participant journey (request an invite, get reviewed, build live, get certified, claim winnings); that is not evidence of the competition's eight-stage product lifecycle rubric. The rubric labels below are deliberately placeholders. Replace them with the organizer's exact wording before claiming official stage coverage.
 
 | Official stage | Evidence in ReplayForge | Status |
 | --- | --- | --- |

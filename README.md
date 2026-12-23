@@ -1,6 +1,32 @@
 # ReplayForge
 
-ReplayForge is a React + TypeScript + Vite product preview for taking a bug report through reproduction, diagnosis, a proposed repair, and verification. The investigation journey, screenshots, replay and test output are clearly labeled sample demonstration content. The public authentication page includes a three-screenshot product showcase and narrated workflow video. The six sample-interface Playwright screenshots remain in the repository as demonstration assets; they do not show real AI execution or live browser automation.
+**Live Demo:** [Open ReplayForge — Live Application](https://replayforge-gamma.vercel.app/)
+
+**Source:** [karthigavasu/replay_forge](https://github.com/karthigavasu/replay_forge)
+
+ReplayForge is a debugging workspace for turning an unclear bug report into an organized investigation. It addresses the context lost between a report, reproduction evidence, diagnosis, proposed repair, and verification.
+
+> **Operational status:** The UI, Supabase integration, migrations, and a secured browser-investigation Edge Function are in the source. A working build does not prove the live Supabase schema, Edge Function, or Browserless service is configured. The saved diagnosis, repair, and test interfaces remain demonstration content; there is no connected AI diagnosis, repository patching, or regression-test execution.
+
+## Main workflow
+
+1. Sign in with email/password or a configured Google/GitHub provider, or enter the guest demonstration.
+2. In an authenticated workspace, submit a required website URL and bug description. A GitHub repository URL is optional context.
+3. ReplayForge saves the investigation to the user's workspace when Supabase is configured and the migrations are applied.
+4. When the Edge Function and Browserless CDP endpoint are deployed, the function visits the site with Playwright, captures a screenshot, console errors and failed requests, and stores run/evidence records.
+5. Review persisted investigations and browser evidence in the workspace. Diagnosis, suggested fixes, and test results are illustrative UI unless a real future service is connected.
+
+The public login page has a three-image animated screenshot showcase and a product-workflow video with synchronized narration and captions. The media demonstrates the interface; it is not evidence of a live browser run.
+
+## Technologies and architecture
+
+- React 18, TypeScript, Vite 6, and Lucide icons for the web application.
+- Supabase Auth and PostgreSQL with Row Level Security for accounts and workspace data.
+- Supabase Edge Functions with Playwright Core over Chromium CDP for the browser-investigation service.
+- Supabase Storage for private screenshot artifacts. Large media is not stored in database rows.
+- Vercel for the Vite multi-page static application (`index.html` and `workspace.html`). `vercel.json` rewrites `/auth/callback` to the auth entry.
+
+Browser configuration is centralized in `src/lib/supabase.ts`. The browser receives only `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` (or the legacy public `VITE_SUPABASE_ANON_KEY`). The service-role key and Browserless token are server-side secrets only.
 
 ## Run locally
 
@@ -8,61 +34,87 @@ Requires Node.js 20 or later.
 
 ```bash
 npm install
+Copy-Item .env.example .env.local
 npm run dev
 ```
 
-Open the Vite URL. The initial page is authentication. Guest access opens the workspace without an account. The “Try the Interactive Demo” action opens the nine-step voice-guided walkthrough. Theme switching follows the operating system on first visit and saves later choices in local storage. Run a production compile with `npm run build` and serve it with `npm run preview`.
+Set these values in `.env.local` using the Supabase dashboard; do not commit the file:
 
-## Demo
+```text
+VITE_SUPABASE_URL=
+VITE_SUPABASE_PUBLISHABLE_KEY=
+```
 
-The public login page places one responsive, animated screenshot showcase to the left of the existing authentication form. It rotates through the three real project screenshots every 3.5 seconds, pauses on hover, and provides manual indicators. The workflow video sits directly below the showcase. The screenshots are captured ReplayForge workspace states, including the saved investigation `901B637F`. The player synchronizes a locally generated English narration WAV with the original workflow footage and includes English caption cues. The source WebM remains unchanged.
+The Supabase URL and public key are browser-visible by design and must be protected by RLS. Never put provider client secrets, `SUPABASE_SERVICE_ROLE_KEY`, or Browserless tokens in Vite variables. Without frontend project configuration, the guest demo remains available and authentication reports that setup is missing.
 
-<p>
-  <a href="demo-assets/01-dashboard-overview.png"><img src="demo-assets/01-dashboard-overview.png" width="32%" alt="Workspace Overview" /></a>
-  <a href="demo-assets/02-saved-investigation-901B637F.png"><img src="demo-assets/02-saved-investigation-901B637F.png" width="32%" alt="Saved Investigation" /></a>
-  <a href="demo-assets/03-investigation-submission.png"><img src="demo-assets/03-investigation-submission.png" width="32%" alt="Investigation Submission" /></a>
-</p>
+## Supabase database setup
 
-**Product workflow demonstration:** [Original 62-second WebM footage](demo-assets/ReplayForge-workflow-demo.webm), [synchronized English narration track](demo-assets/replayforge-workflow-narration.wav), and [English captions](demo-assets/replayforge-workflow-captions.vtt). Play the narrated version on the public login page, where video controls keep the voice track synchronized. The footage sequences captured UI screens and does not represent operational Browserless execution or AI diagnosis.
+Read [`supabase/README.md`](supabase/README.md) before applying SQL. It contains the read-only preflight, exact migration order, verification script, access model, retention behavior, and two-user isolation procedure.
 
-## Supabase authentication setup
+Apply the five migrations in timestamp order:
 
-The email/password, Google, and GitHub buttons call Supabase Auth when configured. Provider credentials are configured in Supabase, not in this repository. Without Supabase project settings, sign-in shows a setup message and guest access remains available.
+1. `supabase/migrations/20261222120000_initial_schema.sql`
+2. `supabase/migrations/20261222120100_rls_storage.sql`
+3. `supabase/migrations/20261222120200_workspace_creator_rpc.sql`
+4. `supabase/migrations/20261222120300_investigation_repository_url.sql`
+5. `supabase/migrations/20261222120400_ensure_investigation_repository_url.sql`
 
-1. Create a Supabase project.
-2. Copy `.env.example` to `.env.local` and set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`. Supabase's public `anon` key is accepted as the legacy fallback `VITE_SUPABASE_ANON_KEY`. These are browser-visible public values; never put provider client secrets in Vite environment variables.
-3. In Supabase **Authentication → URL Configuration**, set the Site URL to `http://localhost:5173` (or your deployed origin) and add `http://localhost:5173/auth/callback` to the Redirect URLs allow list. Add the production callback URL too, for example `https://replayforge.example/auth/callback`. The production host must rewrite `/auth/callback` to the Vite app's `index.html`.
-4. For each provider below, register the callback URL shown in its Supabase provider settings. For a hosted project it is usually `https://<project-ref>.supabase.co/auth/v1/callback`. This provider callback is different from the app callback `/auth/callback` in step 3.
-5. Add each provider's client ID and secret to the matching Supabase provider settings, enable it, save, then restart Vite after editing `.env.local`.
+For an existing project, run `supabase/tests/phase3_preflight.sql` first and resolve reported collisions deliberately. After migration, execute the entire `supabase/tests/phase3_verification.sql` script in the Supabase SQL Editor. These SQL files have not been independently executed against the live project in this workspace.
 
-### Provider setup
+## Browser investigation service
 
-- **Google:** Create a Web application OAuth client in Google Cloud. Add the app origin (`http://localhost:5173` and production origin) as an authorized JavaScript origin, and the Supabase callback URL as an authorized redirect URI. Put the client ID and secret in Supabase's Google provider. See [Supabase Google sign-in setup](https://supabase.com/docs/guides/auth/social-sign-in/auth-google).
-- **GitHub:** Create a GitHub OAuth App. Set its Authorization callback URL to the Supabase callback URL, then put its client ID and client secret in Supabase's GitHub provider. See [Supabase GitHub sign-in setup](https://supabase.com/docs/guides/auth/social-sign-in/auth-github).
+The implementation is `supabase/functions/run-investigation/index.ts`; JWT verification is enabled in `supabase/config.toml`. It requires a valid signed-in user, checks workspace membership, validates HTTP(S) URLs, rechecks routed requests, and limits run duration, request count, screenshot size, and per-user rate. It does not clone or execute the submitted GitHub repository.
 
-The browser starts Google or GitHub authorization with Supabase, which redirects back to the provider callback; Supabase then redirects to `/auth/callback`. The app exchanges the PKCE code, persists the session through Supabase's client storage, displays the user's available name/email, and provides sign-out. OAuth users may not have a display name; email is used as the fallback. Supabase provider secrets stay in Supabase settings.
+To deploy, authenticate the Supabase CLI and use the intended project reference:
 
-## Sample showcase screenshots
+```bash
+npx supabase@latest login
+npx supabase@latest functions deploy run-investigation --project-ref jdslxzmjdlckqfadmjxp
+```
 
-The six local PNGs are actual Playwright screenshots of the sample application in `showcase-capture.html` and `src/showcase/ShowcaseCapture.tsx`. Each capture uses a 1600 × 1000 desktop viewport. Reproduction triggers the Remove control to show one remaining item with the stale `$68.00` subtotal (expected `$32.00`). The source application and each screenshot are explicitly marked as sample/demo content.
+In Supabase **Edge Functions → Secrets**, configure:
 
-To recapture them, run Vite in one terminal, then run `npm run capture:showcase` in another. Playwright uses `PLAYWRIGHT_CHROME_PATH` if set; otherwise the script expects Chrome at `C:\Program Files\Google\Chrome\Application\chrome.exe`. Set `SHOWCASE_CAPTURE_URL` if Vite is on another origin. The six committed capture assets are:
+- `APP_ORIGIN`: the exact deployed Vercel origin.
+- `BROWSERLESS_WS_ENDPOINT`: a secure Browserless Chromium CDP WebSocket URL. Keep its token in this server-side secret.
+- `SUPABASE_SERVICE_ROLE_KEY`: required by the current function implementation if it is not already provided in the Edge Function runtime. Never expose it to the browser.
 
-- `public/media/showcase/bug-reproduction.png`
-- `public/media/showcase/root-cause-diagnosis.png`
-- `public/media/showcase/browser-replay.png`
-- `public/media/showcase/test-generation.png`
-- `public/media/showcase/ai-code-repair.png`
-- `public/media/showcase/verification.png`
+The function calls `chromium.connectOverCDP`; configure Browserless's CDP WebSocket endpoint, not its native Playwright protocol endpoint. Keep Browserless SSRF protections enabled. A configured source file is not proof of a deployed or successful service; verify persisted run status and screenshot evidence before claiming a real investigation succeeded.
 
-## Demonstration boundaries
+## Security design
 
-The sample replay steps, diagnosis, code comparison, test states and verification screen are representative UI content. The proposed code change was not applied to a repository; screenshots are not evidence of actual AI execution, a real browser replay, or a real test suite run. Guest access is local demo access and does not create an authenticated account. Browser speech synthesis, when available, reads the walkthrough's visible narration text. The product workflow video in the Demo section is a sequence of captured UI screens, not a live browser run; its English voice track is a separate local WAV synchronized by the login-page player. The original WebM remains intact.
+- RLS scopes workspace records to memberships and roles; result tables are not writable by browser clients.
+- Workspace archival is soft deletion, and audit history is retained under the migration's foreign-key policy.
+- Evidence uses a private Supabase Storage bucket and workspace-scoped object paths.
+- Vite variables are public. Only the public Supabase URL/key belong in frontend configuration.
+- Website URLs are untrusted input. Private/local targets are rejected in the Edge Function; Browserless network protections are also required to mitigate DNS rebinding and redirect risks.
+- User repository URLs are saved as context only. Repository code is not executed.
 
-## Database foundation
+## Checks and development
 
-Authenticated workspace storage, migrations, RLS and Supabase setup instructions are documented in [`supabase/README.md`](supabase/README.md). The migration creates the database schema and private evidence bucket; no sample investigation rows are seeded.
+```bash
+npm run build
+npm test
+```
+
+The build runs TypeScript project checks (`tsc -b`) and Vite production compilation. `npm test` runs Node built-in tests for investigation input validation, private/special IPv4 and IPv6 filtering, and evidence redaction; these do not replace live Supabase or Browserless tests. There is no configured lint script. `npm run capture:showcase` is an asset-capture utility, not a product test suite; it uses `PLAYWRIGHT_CHROME_PATH` when set and otherwise expects Chrome at the documented Windows path in the script.
+
+## Vercel deployment
+
+Import the official GitHub repository in Vercel with framework **Vite**, build command `npm run build`, and output directory `dist`. Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` for the Production environment, then deploy. In Supabase **Authentication → URL Configuration**, set the Site URL to the production origin and allow `<production-origin>/auth/callback`. Configure Google and GitHub provider credentials in Supabase, not in Vercel frontend variables.
+
+The public URL listed above is the configured demo address. A current browser-authenticated production workflow and Edge Function result are not asserted by this repository documentation.
+
+## Demo assets
+
+- [Workspace Overview](demo-assets/01-dashboard-overview.png)
+- [Saved Investigation](demo-assets/02-saved-investigation-901B637F.png)
+- [Investigation Submission](demo-assets/03-investigation-submission.png)
+- [Original workflow video](demo-assets/ReplayForge-workflow-demo.webm)
+- [Synchronized narration](demo-assets/replayforge-workflow-narration.wav)
+- [English captions](demo-assets/replayforge-workflow-captions.vtt)
+
+The video is a capture of the UI workflow and does not claim Browserless execution or AI diagnosis. Six separate Playwright screenshots in `public/media/showcase/` show a clearly labeled sample interface; capture source is `showcase-capture.html`, `src/showcase`, and `scripts/capture-showcase.mjs`.
 
 ## Competition evidence
 
-The current implementation, verification boundaries, product assets and remaining deployment requirements are documented in the [ReplayForge competition evidence pack](docs/evidence-pack/README.md). Live Supabase and Edge Function status must be verified independently before describing browser investigations as operational.
+See the [Evidence Pack](docs/evidence-pack/README.md) for provenance, implementation boundaries, tests, artifacts, and remaining external verification. The final [submission readiness report](docs/HACKATHON-SUBMISSION-READINESS.md) records the current assessment and checklist.

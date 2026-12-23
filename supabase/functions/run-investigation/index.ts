@@ -1,28 +1,9 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.120.1';
 import { chromium } from 'npm:playwright-core@1.66.1';
+import { isPrivateAddress, publicHttpUrl, redactSensitiveText, safeUrlForEvidence } from '../_shared/security.mjs';
 
 const corsHeaders = { 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type', 'Access-Control-Allow-Methods': 'POST, OPTIONS' };
 const json = (body: unknown, status = 200, origin = '') => new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, 'Access-Control-Allow-Origin': origin, 'Content-Type': 'application/json' } });
-
-function privateAddress(address: string): boolean {
-  const ip = address.toLowerCase().replace(/^\[|\]$/g, '');
-  const mappedV4 = ip.match(/::ffff:(\d+\.\d+\.\d+\.\d+)$/)?.[1];
-  if (mappedV4) return privateAddress(mappedV4);
-  if (ip.includes(':')) return ip.startsWith('::') || ip.startsWith('fc') || ip.startsWith('fd') || ip.startsWith('fe80:') || ip.startsWith('fec0:') || ip.startsWith('ff') || ip.startsWith('2001:db8:');
-  const parts = ip.split('.').map(Number);
-  if (parts.length !== 4 || parts.some(value => !Number.isInteger(value) || value < 0 || value > 255)) return false;
-  const [a, b] = parts;
-  return a === 0 || a === 10 || a === 127 || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) || (a === 192 && (b === 0 || b === 168)) || (a === 100 && b >= 64 && b <= 127) || (a === 198 && (b === 18 || b === 19 || (b === 51 && parts[2] === 100))) || (a === 203 && b === 0 && parts[2] === 113) || a >= 224;
-}
-
-function publicHttpUrl(value: unknown): URL {
-  if (typeof value !== 'string' || value.length > 2048) throw new Error('Enter a valid public website URL.');
-  const url = new URL(value);
-  if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password) throw new Error('Only public HTTP or HTTPS website URLs are allowed.');
-  const host = url.hostname.toLowerCase().replace(/^\[|\]$/g, '');
-  if (host === 'localhost' || host.endsWith('.localhost') || host.endsWith('.local') || privateAddress(host)) throw new Error('Private and local network addresses are blocked.');
-  return url;
-}
 
 async function validateRemoteUrl(value: string): Promise<URL> {
   const url = publicHttpUrl(value);
@@ -31,7 +12,7 @@ async function validateRemoteUrl(value: string): Promise<URL> {
   const answers: string[] = [];
   try { answers.push(...await Deno.resolveDns(host, 'A')); } catch { /* AAAA-only and DNS failures are handled below. */ }
   try { answers.push(...await Deno.resolveDns(host, 'AAAA')); } catch { /* A-only host. */ }
-  if (!answers.length || answers.some(privateAddress)) throw new Error('Website resolves to a private or unavailable network address.');
+  if (!answers.length || answers.some(isPrivateAddress)) throw new Error('Website resolves to a private or unavailable network address.');
   return url;
 }
 
@@ -123,17 +104,17 @@ Deno.serve(async (request) => {
       requestCount += 1;
       if (requestCount > 120) { if (failedRequests.length < 30) failedRequests.push('Additional requests blocked: per-run request limit reached.'); await route.abort('blockedbyclient'); return; }
       try { await validateRemoteUrl(route.request().url()); await route.continue(); }
-      catch { if (failedRequests.length < 30) failedRequests.push(`${route.request().method()} ${route.request().url()} (blocked private/local address)`.slice(0, 1000)); await route.abort('blockedbyclient'); }
+      catch { if (failedRequests.length < 30) failedRequests.push(`${route.request().method()} ${safeUrlForEvidence(route.request().url())} (blocked private/local address)`.slice(0, 1000)); await route.abort('blockedbyclient'); }
     });
-    page.on('console', message => { if (message.type() === 'error' && consoleErrors.length < 30) consoleErrors.push(message.text().slice(0, 1000)); });
-    page.on('requestfailed', req => { if (failedRequests.length < 30) failedRequests.push(`${req.method()} ${req.url()} (${req.failure()?.errorText ?? 'failed'})`.slice(0, 1200)); });
+    page.on('console', message => { if (message.type() === 'error' && consoleErrors.length < 30) consoleErrors.push(redactSensitiveText(message.text())); });
+    page.on('requestfailed', req => { if (failedRequests.length < 30) failedRequests.push(`${req.method()} ${safeUrlForEvidence(req.url())} (${redactSensitiveText(req.failure()?.errorText ?? 'failed')})`.slice(0, 1200)); });
     const response = await page.goto(target.href, { waitUntil: 'domcontentloaded', timeout: 25000 });
     await page.waitForTimeout(800);
     const screenshot = await page.screenshot({ type: 'png', fullPage: false, animations: 'disabled', timeout: 7000 });
     if (screenshot.byteLength < 8 || screenshot.byteLength > 12 * 1024 * 1024) throw new Error('Screenshot exceeded the 12 MiB evidence limit.');
     const finalUrl = page.url();
     const title = await page.title().catch(() => '');
-    const result = { final_url: finalUrl.slice(0, 2000), page_title: title.slice(0, 500), http_status: response?.status() ?? null, console_errors: consoleErrors.slice(0, 8).map(item => item.slice(0, 400)), failed_requests: failedRequests.slice(0, 8).map(item => item.slice(0, 500)), captured_at: new Date().toISOString() };
+    const result = { final_url: safeUrlForEvidence(finalUrl), page_title: redactSensitiveText(title).slice(0, 500), http_status: response?.status() ?? null, console_errors: consoleErrors.slice(0, 8).map(item => item.slice(0, 400)), failed_requests: failedRequests.slice(0, 8).map(item => item.slice(0, 500)), captured_at: new Date().toISOString() };
     const screenshotId = crypto.randomUUID();
     const screenshotName = 'page.png';
     const screenshotPath = `${workspaceId}/${investigationId}/${screenshotId}/${screenshotName}`;
@@ -148,7 +129,7 @@ Deno.serve(async (request) => {
     await context.close();
     return json({ run_id: run.id, replay_id: replay.id, result }, 200, allowedOrigin);
   } catch (error) {
-    const message = error instanceof Error ? error.message.slice(0, 2000) : 'Browser run failed.';
+    const message = error instanceof Error ? redactSensitiveText(error.message).slice(0, 1000) : 'Browser run failed.';
     await admin.from('browser_replays').update({ status: 'failed', finished_at: new Date().toISOString() }).eq('id', replay.id);
     await admin.from('investigation_runs').update({ status: 'failed', summary: JSON.stringify({ error: message, console_errors: consoleErrors.slice(0, 5).map(item => item.slice(0, 300)), failed_requests: failedRequests.slice(0, 5).map(item => item.slice(0, 300)) }), finished_at: new Date().toISOString() }).eq('id', run.id);
     return json({ error: message, run_id: run.id }, 502, allowedOrigin);

@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
+    "test": "node --test supabase/tests/security.test.mjs",
     "preview": "vite preview",
     "capture:showcase": "node scripts/capture-showcase.mjs"
   },

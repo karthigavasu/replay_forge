@@ -2,13 +2,14 @@
 
 This folder records what is present in the repository and what was verified in this session for the GFG × Codex competition. It separates repository evidence from external services that are not currently verifiable.
 
-## Status at the time of this pack
+## Status at the time of this review
 
 - The React, TypeScript and Vite application has a passing production build.
-- The repository is on `main`, at `c5bc469` before this evidence-pack commit, with `origin` set to the public ReplayForge GitHub repository.
+- The official deployment repository is `https://github.com/karthigavasu/replay_forge`. Its existing `e848d85` root was preserved and merged with the ReplayForge history; the verified integration commit was `c29de6d` before the current readiness updates.
 - Screenshots, original workflow footage, narration WAV and caption cues are present in `demo-assets/`; screenshots are also bundled into the public authentication showcase.
-- Supabase table checks returned HTTP 401 using the local public frontend key; the function endpoint returned 404 and the public bucket listing did not show the evidence bucket. These results do not establish whether the database migrations ran because the API key was rejected.
-- Supabase CLI authentication and Vercel CLI authentication are not available in this environment. Browserless credentials are not configured here. No live investigation was run.
+- Prior read-only Supabase table checks returned HTTP 401 using local public frontend configuration; the function endpoint returned 404 and the public bucket listing did not show the evidence bucket. These results do not establish whether migrations ran because the table API request was rejected.
+- Supabase CLI authentication and Vercel CLI authentication are not available in this environment. Browserless credentials are not configured here. No live authenticated investigation was run.
+- Seven local Node tests now cover required/optional investigation fields, URL allowlisting, special/private address blocking and evidence redaction. They do not replace live network-level SSRF validation or two-user RLS tests.
 
 ## Pack contents
 
