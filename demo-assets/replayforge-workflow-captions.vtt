@@ -1,0 +1,19 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:05.703
+Start an investigation with a website address and a clear description of the bug you are seeing.
+
+00:00:06.153 --> 00:00:14.446
+The investigation workspace keeps the submitted report and its available status together, so it is easier to review what has been captured.
+
+00:00:14.896 --> 00:00:21.589
+A replay timeline can organize browser steps in sequence and help you compare moments as you investigate.
+
+00:00:22.039 --> 00:00:29.097
+Review evidence and investigation results alongside the report when those services are connected and have returned real data.
+
+00:00:29.547 --> 00:00:38.810
+ReplayForge helps organize the debugging workflow: capture the report, keep evidence with it, and track the next steps in one workspace.
+
+00:00:39.260 --> 00:00:48.043
+This video demonstrates the product interface. Browser execution and AI diagnosis are not connected in this demonstration.

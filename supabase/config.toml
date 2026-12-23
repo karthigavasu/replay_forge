@@ -1,0 +1,4 @@
+project_id = "replayforge"
+
+[functions.run-investigation]
+verify_jwt = true
